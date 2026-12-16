@@ -74,6 +74,18 @@ impl Config {
             session,
         })
     }
+
+    // --------------------------------------
+    // Build configuration from a lookup function
+    // --------------------------------------
+    pub(crate) fn from_lookup<F>(lookup: F) -> Result<Self, ConfigError>
+    where
+        F: Fn(&str) -> Option<String>,
+    {
+        let reader = reader::ConfigReader::new(lookup);
+
+        Self::from_reader(&reader)
+    }
 }
 
 // ==========================================

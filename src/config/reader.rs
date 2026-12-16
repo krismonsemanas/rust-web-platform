@@ -38,7 +38,6 @@ where
     // Constructor
     // --------------------------------------
 
-    #[cfg(test)]
     pub(crate) fn new(lookup: F) -> Self {
         Self { lookup }
     }
