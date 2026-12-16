@@ -1,0 +1,50 @@
+
+# ==========================================
+# RUST
+# ==========================================
+
+/target/
+
+# ==========================================
+# ENVIRONMENT & SECRETS
+# ==========================================
+
+/.env
+/.env.*
+!/.env.example
+
+# ==========================================
+# APPLICATION RUNTIME
+# ==========================================
+
+/storage/logs/*
+!/storage/logs/.gitkeep
+
+/storage/framework/cache/*
+!/storage/framework/cache/.gitkeep
+
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitkeep
+
+# ==========================================
+# FRONTEND
+# ==========================================
+
+/node_modules/
+/public/build/
+
+# ==========================================
+# LOGS
+# ==========================================
+
+*.log
+
+# ==========================================
+# OS & EDITOR
+# ==========================================
+
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
