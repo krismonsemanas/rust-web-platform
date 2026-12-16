@@ -156,7 +156,7 @@ impl DatabaseConfig {
     // Build configuration from reader
     // --------------------------------------
 
-    fn from_reader<F>(reader: &ConfigReader<F>) -> Result<Self, ConfigError>
+    pub(super) fn from_reader<F>(reader: &ConfigReader<F>) -> Result<Self, ConfigError>
     where
         F: Fn(&str) -> Option<String>,
     {
@@ -277,5 +277,6 @@ where
 // ==========================================
 
 #[cfg(test)]
-#[path = "../../tests/unit/config/database_config.rs"]
-mod tests;
+mod tests {
+    include_project_tests!("tests/unit/config/database_config.rs");
+}
