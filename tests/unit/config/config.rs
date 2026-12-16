@@ -60,3 +60,43 @@ fn test_config_propagates_database_errors() {
 
     assert!(result.is_err());
 }
+
+
+#[test]
+fn test_config_defaults_project_base_path_to_current_directory() {
+    let reader = super::reader::ConfigReader::new(|key| match key {
+        "DB_DATABASE" => Some("application".to_owned()),
+        "DB_USERNAME" => Some("test-user".to_owned()),
+        _ => None,
+    });
+
+    let config = super::Config::from_reader(&reader).unwrap();
+
+    let current_dir = std::env::current_dir().unwrap();
+
+    assert_eq!(
+        config.paths.base_path(),
+        current_dir.as_path()
+    );
+}
+
+#[test]
+fn test_config_resolves_project_base_path_from_shared_reader() {
+    let reader = super::reader::ConfigReader::new(|key| match key {
+        "APP_BASE_PATH" => Some("workspace".to_owned()),
+        "DB_DATABASE" => Some("application".to_owned()),
+        "DB_USERNAME" => Some("test-user".to_owned()),
+        _ => None,
+    });
+
+    let config = super::Config::from_reader(&reader).unwrap();
+
+    let expected = std::env::current_dir()
+        .unwrap()
+        .join("workspace");
+
+    assert_eq!(
+        config.paths.base_path(),
+        expected.as_path()
+    );
+}

@@ -1,3 +1,7 @@
+use std::path::PathBuf;
+
+use crate::foundation::ProjectPaths;
+
 mod error;
 mod reader;
 mod secret;
@@ -18,6 +22,7 @@ pub mod session;
 pub struct Config {
     pub app: app::AppConfig,
     pub database: database::DatabaseConfig,
+    pub paths: ProjectPaths,
 }
 
 impl Config {
@@ -39,12 +44,32 @@ impl Config {
     where
         F: Fn(&str) -> Option<String>,
     {
+        let app = app::AppConfig::from_reader(reader)?;
+        let database = database::DatabaseConfig::from_reader(reader)?;
+
+        let base_path = reader
+            .optional_string("APP_BASE_PATH")
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+            .map(PathBuf::from);
+
+        let paths = ProjectPaths::from_base_path(base_path).map_err(|_| {
+            ConfigError::InvalidConfiguration {
+                message: "Unable to determine project base path",
+            }
+        })?;
+
         Ok(Self {
-            app: app::AppConfig::from_reader(reader)?,
-            database: database::DatabaseConfig::from_reader(reader)?,
+            app,
+            database,
+            paths,
         })
     }
 }
+
+// ==========================================
+// UNIT TESTS
+// ==========================================
 
 #[cfg(test)]
 mod tests {

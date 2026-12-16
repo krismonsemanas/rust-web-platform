@@ -18,23 +18,17 @@ impl ProjectPaths {
     // --------------------------------------
 
     pub fn discover() -> io::Result<Self> {
-        let current_dir = env::current_dir()?;
-
-        let configured_path = env::var_os("APP_BASE_PATH").map(PathBuf::from);
-
-        let base_path = select_base_path(configured_path, &current_dir);
-
-        Ok(Self { base_path })
+        Self::from_base_path(env::var_os("APP_BASE_PATH").map(PathBuf::from))
     }
 
-    // --------------------------------------
-    // Create from explicit base path
-    // --------------------------------------
-
     pub fn new(base_path: impl Into<PathBuf>) -> io::Result<Self> {
+        Self::from_base_path(Some(base_path.into()))
+    }
+
+    pub fn from_base_path(base_path: Option<PathBuf>) -> io::Result<Self> {
         let current_dir = env::current_dir()?;
 
-        let base_path = resolve_base_path(base_path.into(), &current_dir);
+        let base_path = select_base_path(base_path, &current_dir);
 
         Ok(Self { base_path })
     }
