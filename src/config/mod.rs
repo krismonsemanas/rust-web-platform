@@ -22,6 +22,7 @@ pub mod session;
 pub struct Config {
     pub app: app::AppConfig,
     pub database: database::DatabaseConfig,
+    pub cache: cache::CacheConfig,
     pub paths: ProjectPaths,
 }
 
@@ -59,9 +60,13 @@ impl Config {
             }
         })?;
 
+        // Cache depends on the shared project paths.
+        let cache = cache::CacheConfig::from_reader(reader, &paths)?;
+
         Ok(Self {
             app,
             database,
+            cache,
             paths,
         })
     }
