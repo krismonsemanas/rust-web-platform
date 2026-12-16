@@ -1,7 +1,11 @@
 use super::*;
 use std::collections::HashMap;
 
-fn make_config(values: &[(&str, &str)]) -> Result<AppConfig, AppConfigError> {
+// ==========================================
+// TEST CONFIGURATION FACTORY
+// ==========================================
+
+fn make_config(values: &[(&str, &str)]) -> Result<AppConfig, ConfigError> {
     let map: HashMap<String, String> = values
         .iter()
         .map(|(key, value)| (key.to_string(), value.to_string()))
@@ -43,6 +47,7 @@ fn test_valid_environments() {
 
     for (input, expected) in environments {
         let result = AppEnvironment::try_from(input).unwrap();
+
         assert_eq!(result, expected);
     }
 }
@@ -67,13 +72,22 @@ fn test_production_defaults_debug_to_false() {
 
 #[test]
 fn test_valid_port() {
-    assert_eq!(parse_port("APP_PORT", "8000").unwrap(), 8000);
+    let reader = ConfigReader::new(|_: &str| Some("8000".to_owned()));
+
+    let result = reader.parse::<u16>("APP_PORT", 8000);
+
+    assert_eq!(result.unwrap(), 8000);
 }
 
 #[test]
 fn test_invalid_port() {
-    assert!(parse_port("APP_PORT", "invalid").is_err());
-    assert!(parse_port("APP_PORT", "65536").is_err());
+    for value in ["invalid", "65536"] {
+        let reader = ConfigReader::new(|_: &str| Some(value.to_owned()));
+
+        let result = reader.parse::<u16>("APP_PORT", 8000);
+
+        assert!(result.is_err());
+    }
 }
 
 // ==========================================
@@ -83,20 +97,32 @@ fn test_invalid_port() {
 #[test]
 fn test_boolean_true_values() {
     for value in ["true", "1", "yes", "on"] {
-        assert!(parse_bool_value("APP_DEBUG", value).unwrap());
+        let reader = ConfigReader::new(|_: &str| Some(value.to_owned()));
+
+        let result = reader.boolean("APP_DEBUG", false);
+
+        assert!(result.unwrap());
     }
 }
 
 #[test]
 fn test_boolean_false_values() {
     for value in ["false", "0", "no", "off"] {
-        assert!(!parse_bool_value("APP_DEBUG", value).unwrap());
+        let reader = ConfigReader::new(|_: &str| Some(value.to_owned()));
+
+        let result = reader.boolean("APP_DEBUG", true);
+
+        assert!(!result.unwrap());
     }
 }
 
 #[test]
 fn test_invalid_boolean() {
-    assert!(parse_bool_value("APP_DEBUG", "maybe").is_err());
+    let reader = ConfigReader::new(|_: &str| Some("maybe".to_owned()));
+
+    let result = reader.boolean("APP_DEBUG", false);
+
+    assert!(result.is_err());
 }
 
 // ==========================================
@@ -105,7 +131,7 @@ fn test_invalid_boolean() {
 
 #[test]
 fn test_secret_redaction() {
-    let secret = AppSecret("super-secret-value".to_owned());
+    let secret = SecretString::new("super-secret-value");
 
     let output = format!("{:?}", secret);
 
@@ -122,6 +148,10 @@ fn test_app_config_debug_redacts_secret() {
     assert!(!output.contains("super-secret-value"));
     assert!(output.contains("REDACTED"));
 }
+
+// ==========================================
+// CONFIGURATION VALIDATION
+// ==========================================
 
 #[test]
 fn test_app_config_rejects_invalid_port() {

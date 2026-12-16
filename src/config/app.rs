@@ -1,12 +1,11 @@
-use std::{
-    env,
-    error::Error,
-    fmt::{self, Formatter},
-};
+use std::fmt;
 
-//=======================================================
+use super::{ConfigError, SecretString, reader::ConfigReader};
+
+// ==========================================
 // APPLICATION ENVIRONMENT
-//=======================================================
+// ==========================================
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AppEnvironment {
     Development,
@@ -18,10 +17,10 @@ pub enum AppEnvironment {
 impl AppEnvironment {
     pub fn as_str(self) -> &'static str {
         match self {
-            AppEnvironment::Development => "development",
-            AppEnvironment::Testing => "testing",
-            AppEnvironment::Staging => "staging",
-            AppEnvironment::Production => "production",
+            Self::Development => "development",
+            Self::Testing => "testing",
+            Self::Staging => "staging",
+            Self::Production => "production",
         }
     }
 
@@ -31,134 +30,95 @@ impl AppEnvironment {
 }
 
 impl TryFrom<&str> for AppEnvironment {
-    type Error = AppConfigError;
+    type Error = ConfigError;
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
         match value.trim().to_ascii_lowercase().as_str() {
-            "development" => Ok(AppEnvironment::Development),
-            "testing" => Ok(AppEnvironment::Testing),
-            "staging" => Ok(AppEnvironment::Staging),
-            "production" => Ok(AppEnvironment::Production),
-            _ => Err(AppConfigError::InvalidValue {
+            "development" => Ok(Self::Development),
+            "testing" => Ok(Self::Testing),
+            "staging" => Ok(Self::Staging),
+            "production" => Ok(Self::Production),
+
+            _ => Err(ConfigError::InvalidValue {
                 key: "APP_ENV",
-                value: value.into(),
+                expected: "development, testing, staging, or production",
             }),
         }
     }
 }
 
-//=======================================================
-// APP SECRET
-//=======================================================
-#[derive(Clone)]
-pub struct AppSecret(String);
+// ==========================================
+// APPLICATION CONFIGURATION
+// ==========================================
 
-impl AppSecret {
-    pub fn expose_secret(&self) -> &str {
-        &self.0
-    }
-}
-
-impl fmt::Debug for AppSecret {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        write!(f, "AppSecret([REDACTED])")
-    }
-}
-
-//=======================================================
-// APP CONFIGURATION ERROR
-//=======================================================
-#[derive(Debug)]
-pub enum AppConfigError {
-    InvalidValue { key: &'static str, value: String },
-}
-
-impl fmt::Display for AppConfigError {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::InvalidValue { key, value } => {
-                write!(f, "Invalid value for {key}: {value}")
-            }
-        }
-    }
-}
-
-impl Error for AppConfigError {}
-
-//=======================================================
-// APP CONFIGURATION
-//=======================================================
-#[derive(Clone)]
 pub struct AppConfig {
     pub name: String,
     pub host: String,
     pub port: u16,
     pub environment: AppEnvironment,
     pub debug: bool,
-    pub app_key: Option<AppSecret>,
+    pub app_key: Option<SecretString>,
     pub timezone: String,
     pub locale: String,
 }
 
 impl AppConfig {
-    pub fn from_env() -> Result<Self, AppConfigError> {
-        Self::from_lookup(|key| env::var(key).ok())
+    // --------------------------------------
+    // Load from system environment
+    // --------------------------------------
+
+    pub fn from_env() -> Result<Self, ConfigError> {
+        let reader = ConfigReader::from_env();
+
+        Self::from_reader(&reader)
     }
 
-    fn from_lookup<F>(mut get: F) -> Result<Self, AppConfigError>
+    // --------------------------------------
+    // Build configuration from reader
+    // --------------------------------------
+
+    fn from_reader<F>(reader: &ConfigReader<F>) -> Result<Self, ConfigError>
     where
-        F: FnMut(&str) -> Option<String>,
+        F: Fn(&str) -> Option<String>,
     {
-        let environment_value = get("APP_ENV").unwrap_or_else(|| "development".to_owned());
+        let environment_value = reader.string("APP_ENV", "development");
 
         let environment = AppEnvironment::try_from(environment_value.as_str())?;
 
-        let port = match get("APP_PORT") {
-            Some(value) => parse_port("APP_PORT", &value)?,
-            None => 8000,
-        };
+        let port: u16 = reader.parse("APP_PORT", 8000)?;
 
-        let debug = match get("APP_DEBUG") {
-            Some(value) => parse_bool_value("APP_DEBUG", &value)?,
-            None => environment.default_debug(),
-        };
+        let debug = reader.boolean("APP_DEBUG", environment.default_debug())?;
 
-        let app_key = get("APP_KEY")
+        let app_key = reader
+            .optional_string("APP_KEY")
             .map(|value| value.trim().to_owned())
             .filter(|value| !value.is_empty() && value != "base64:REPLACE_WITH_GENERATED_SECRET")
-            .map(AppSecret);
+            .map(SecretString::new);
 
         Ok(Self {
-            name: get("APP_NAME").unwrap_or_else(|| "RustWebPlatform".to_owned()),
-            host: get("APP_HOST").unwrap_or_else(|| "127.0.0.1".to_owned()),
+            name: reader.string("APP_NAME", "RustWebPlatform"),
+            host: reader.string("APP_HOST", "127.0.0.1"),
             port,
             environment,
             debug,
             app_key,
-            timezone: get("APP_TIMEZONE").unwrap_or_else(|| "Asia/Jakarta".to_owned()),
-            locale: get("APP_LOCALE").unwrap_or_else(|| "id-ID".to_owned()),
+            timezone: reader.string("APP_TIMEZONE", "Asia/Jakarta"),
+            locale: reader.string("APP_LOCALE", "id-ID"),
         })
     }
-}
 
-fn parse_port(key: &'static str, value: &str) -> Result<u16, AppConfigError> {
-    value
-        .trim()
-        .parse::<u16>()
-        .map_err(|_| AppConfigError::InvalidValue {
-            key,
-            value: value.to_owned(),
-        })
-}
+    // --------------------------------------
+    // Test-only dependency injection
+    // --------------------------------------
 
-fn parse_bool_value(key: &'static str, value: &str) -> Result<bool, AppConfigError> {
-    match value.trim().to_ascii_lowercase().as_str() {
-        "true" | "1" | "yes" | "on" => Ok(true),
-        "false" | "0" | "no" | "off" => Ok(false),
-        _ => Err(AppConfigError::InvalidValue {
-            key,
-            value: value.to_owned(),
-        }),
+    #[cfg(test)]
+    fn from_lookup<F>(lookup: F) -> Result<Self, ConfigError>
+    where
+        F: Fn(&str) -> Option<String>,
+    {
+        let reader = ConfigReader::new(lookup);
+
+        Self::from_reader(&reader)
     }
 }
 
@@ -180,6 +140,10 @@ impl fmt::Debug for AppConfig {
             .finish()
     }
 }
+
+// ==========================================
+// UNIT TESTS
+// ==========================================
 
 #[cfg(test)]
 #[path = "../../tests/unit/config/app_config.rs"]
