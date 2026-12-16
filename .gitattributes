@@ -1,0 +1,18 @@
+
+# Default text normalization
+* text=auto
+
+# Rust source
+*.rs text eol=lf
+
+# Cargo manifests and lockfile
+*.toml text eol=lf
+Cargo.lock text eol=lf
+
+# Documentation and configuration
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+.env* text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
