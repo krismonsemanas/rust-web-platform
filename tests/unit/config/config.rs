@@ -177,3 +177,63 @@ fn test_config_resolves_project_base_path_from_shared_reader() {
         config.paths.cache_path()
     );
 }
+
+
+// ==========================================
+// SESSION CONFIGURATION INTEGRATION
+// ==========================================
+
+#[test]
+fn test_config_loads_default_session_configuration() {
+    let config = make_config(&[]).unwrap();
+
+    assert_eq!(
+        config.session.driver,
+        super::session::SessionDriver::File
+    );
+    assert_eq!(config.session.path, config.paths.sessions_path());
+    assert_eq!(
+        config.session.lifetime,
+        Duration::from_secs(7200)
+    );
+    assert!(config.session.cookie.http_only);
+}
+
+#[test]
+fn test_config_session_uses_application_environment() {
+    let config = make_config(&[
+        ("APP_ENV", "production"),
+    ])
+    .unwrap();
+
+    assert!(config.session.cookie.secure);
+}
+
+#[test]
+fn test_config_session_uses_shared_project_paths() {
+    let config = make_config(&[
+        ("APP_BASE_PATH", "workspace"),
+        ("SESSION_PATH", "custom/sessions"),
+    ])
+    .unwrap();
+
+    let expected = std::env::current_dir()
+        .unwrap()
+        .join("workspace")
+        .join("custom/sessions");
+
+    assert_eq!(config.session.path, expected);
+}
+
+#[test]
+fn test_config_propagates_session_security_errors() {
+    let result = make_config(&[
+        ("SESSION_COOKIE_SAME_SITE", "none"),
+        ("SESSION_COOKIE_SECURE", "false"),
+    ]);
+
+    assert!(matches!(
+        result,
+        Err(ConfigError::InvalidConfiguration { .. })
+    ));
+}
