@@ -237,3 +237,13 @@ fn test_config_propagates_session_security_errors() {
         Err(ConfigError::InvalidConfiguration { .. })
     ));
 }
+
+#[test]
+fn test_config_loads_logging_from_shared_reader() {
+    let config = make_config(&[
+        ("RUST_LOG", "warn"),
+    ])
+    .unwrap();
+
+    assert_eq!(config.logging.filter, "warn");
+}

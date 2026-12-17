@@ -12,6 +12,7 @@ pub use secret::SecretString;
 pub mod app;
 pub mod cache;
 pub mod database;
+pub mod logging;
 pub mod session;
 
 // ==========================================
@@ -25,6 +26,7 @@ pub struct Config {
     pub cache: cache::CacheConfig,
     pub paths: ProjectPaths,
     pub session: session::SessionConfig,
+    pub logging: logging::LoggingConfig,
 }
 
 impl Config {
@@ -66,12 +68,15 @@ impl Config {
 
         let session = session::SessionConfig::from_reader(reader, &paths, app.environment)?;
 
+        let logging = logging::LoggingConfig::from_reader(reader, app.debug)?;
+
         Ok(Self {
             app,
             database,
             cache,
             paths,
             session,
+            logging,
         })
     }
 
