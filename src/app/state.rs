@@ -53,5 +53,5 @@ impl AppState {
 
 #[cfg(test)]
 mod tests {
-    include_project_tests!("tests/unit/application/app_state.rs");
+    include_project_tests!("tests/unit/app/app_state.rs");
 }

@@ -2,7 +2,7 @@ use axum::{
     body::{Body, to_bytes},
     http::{Request, StatusCode},
 };
-use rust_web_platform::{application::AppState, config::app::AppEnvironment, http::create_router};
+use rust_web_platform::{app::AppState, config::app::AppEnvironment, http::create_router};
 
 fn test_state() -> AppState {
     AppState::new("RustWebPlatform Test", AppEnvironment::Testing, false)

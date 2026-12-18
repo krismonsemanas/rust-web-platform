@@ -1,7 +1,7 @@
 use axum::{Router, routing::get};
 use tower_http::trace::TraceLayer;
 
-use crate::application::AppState;
+use crate::app::AppState;
 
 use super::handlers::{health, root};
 

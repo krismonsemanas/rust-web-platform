@@ -1,6 +1,6 @@
 use std::process::ExitCode;
 
-use rust_web_platform::application::AppState;
+use rust_web_platform::app::AppState;
 use rust_web_platform::foundation::{bootstrap, initialize_logging};
 use rust_web_platform::http::serve_http;
 

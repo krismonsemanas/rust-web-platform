@@ -1,6 +1,6 @@
 use axum::{extract::State, http::StatusCode};
 
-use crate::application::AppState;
+use crate::app::AppState;
 
 pub async fn health(State(state): State<AppState>) -> StatusCode {
     tracing::debug!(

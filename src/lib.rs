@@ -5,7 +5,7 @@ macro_rules! include_project_tests {
     };
 }
 
-pub mod application;
+pub mod app;
 pub mod config;
 pub mod foundation;
 pub mod http;

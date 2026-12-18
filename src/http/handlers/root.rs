@@ -1,7 +1,7 @@
 use axum::{Json, extract::State};
 use serde::Serialize;
 
-use crate::application::AppState;
+use crate::app::AppState;
 
 #[derive(Serialize)]
 pub struct ApplicationMetaData {
