@@ -1,7 +1,7 @@
 
 use super::{CacheConfig, CacheDriver};
 use crate::config::{reader::ConfigReader, ConfigError};
-use crate::foundation::ProjectPaths;
+use crate::app::support::ProjectPaths;
 
 use std::{
     collections::HashMap,

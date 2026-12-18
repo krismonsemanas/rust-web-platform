@@ -141,5 +141,5 @@ fn resolve_base_path(path: PathBuf, current_dir: &Path) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    include_project_tests!("tests/unit/foundation/project_paths.rs");
+    include_project_tests!("tests/unit/app/support/project_paths.rs");
 }

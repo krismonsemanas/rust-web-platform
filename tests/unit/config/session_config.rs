@@ -2,7 +2,7 @@
 use super::{CookieSameSite, SessionConfig, SessionDriver};
 use crate::{
     config::{app::AppEnvironment, reader::ConfigReader, ConfigError},
-    foundation::ProjectPaths,
+    app::support::ProjectPaths,
 };
 
 use std::{

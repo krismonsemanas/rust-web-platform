@@ -1,6 +1,6 @@
 use std::{path::PathBuf, time::Duration};
 
-use crate::foundation::ProjectPaths;
+use crate::app::support::ProjectPaths;
 
 use super::{ConfigError, reader::ConfigReader};
 

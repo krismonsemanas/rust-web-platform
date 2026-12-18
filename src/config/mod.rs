@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::foundation::ProjectPaths;
+use crate::app::support::ProjectPaths;
 
 mod error;
 mod reader;
