@@ -1,5 +1,5 @@
 use axum::{
-    body::Body,
+    body::{Body, to_bytes},
     http::{Request, StatusCode},
 };
 use rust_web_platform::{application::AppState, config::app::AppEnvironment, http::create_router};
@@ -38,4 +38,28 @@ async fn unknown_endpoint_returns_not_found() {
         .unwrap();
 
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn root_endpoint_returns_application_metadata() {
+    let response = create_router(test_state())
+        .oneshot(Request::builder().uri("/").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+
+    assert_eq!(
+        response.headers().get("content-type").unwrap(),
+        "application/json"
+    );
+
+    let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+
+    let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+
+    assert_eq!(json["name"], "RustWebPlatform Test");
+    assert_eq!(json["environment"], "testing");
+    assert_eq!(json["version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(json["status"], "running");
 }

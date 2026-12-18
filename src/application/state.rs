@@ -45,6 +45,10 @@ impl AppState {
     pub fn from_config(config: &AppConfig) -> Self {
         Self::new(config.name.clone(), config.environment, config.debug)
     }
+
+    pub fn version(&self) -> &'static str {
+        env!("CARGO_PKG_VERSION")
+    }
 }
 
 #[cfg(test)]
