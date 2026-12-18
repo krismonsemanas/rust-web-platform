@@ -11,7 +11,7 @@ pub struct ApplicationMetaData {
     status: &'static str,
 }
 
-pub async fn root(State(state): State<AppState>) -> Json<ApplicationMetaData> {
+pub async fn version(State(state): State<AppState>) -> Json<ApplicationMetaData> {
     Json(ApplicationMetaData {
         name: state.name().to_owned(),
         environment: state.environment().as_str().to_owned(),

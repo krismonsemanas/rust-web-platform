@@ -2,11 +2,11 @@ use axum::{Router, routing::get};
 
 use crate::app::{
     AppState,
-    http::controllers::{health_controller, root_controller},
+    http::controllers::{health_controller, version_controller},
 };
 
 pub(crate) fn router() -> Router<AppState> {
     Router::new()
-        .route("/", get(root_controller::root))
+        .route("/version", get(version_controller::version))
         .route("/health", get(health_controller::health))
 }

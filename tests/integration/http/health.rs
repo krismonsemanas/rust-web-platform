@@ -41,9 +41,14 @@ async fn unknown_endpoint_returns_not_found() {
 }
 
 #[tokio::test]
-async fn root_endpoint_returns_application_metadata() {
+async fn version_endpoint_returns_application_metadata() {
     let response = create_router(test_state())
-        .oneshot(Request::builder().uri("/").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/version")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
 

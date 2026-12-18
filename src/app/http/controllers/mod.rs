@@ -1,2 +1,2 @@
-﻿pub(crate) mod health_controller;
-pub(crate) mod root_controller;
+pub(crate) mod health_controller;
+pub(crate) mod version_controller;
