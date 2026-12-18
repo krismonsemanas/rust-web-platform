@@ -92,5 +92,5 @@ fn load_environment_file(path: &Path) -> Result<HashMap<String, String>, Bootstr
 
 #[cfg(test)]
 mod tests {
-    include_project_tests!("tests/unit/foundation/bootstrap.rs");
+    include_project_tests!("tests/unit/bootstrap/app.rs");
 }

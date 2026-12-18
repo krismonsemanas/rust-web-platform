@@ -66,5 +66,5 @@ fn build_filter(config: &LoggingConfig) -> Result<EnvFilter, LoggingError> {
 
 #[cfg(test)]
 mod tests {
-    include_project_tests!("tests/unit/foundation/logging.rs");
+    include_project_tests!("tests/unit/bootstrap/logging.rs");
 }

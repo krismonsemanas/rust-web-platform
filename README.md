@@ -1,20 +1,20 @@
 # Rust Web Platform
 
-Fondasi aplikasi web modular berbasis Rust, Axum, dan Tokio. Organisasi foldernya mengambil inspirasi dari Laravel agar tanggung jawab kode mudah ditemukan, sambil mengikuti sistem module dan kebiasaan Rust.
+Fondasi aplikasi web modular berbasis Rust, Axum, dan Tokio. Pengorganisasian folder mengambil inspirasi dari Laravel agar tanggung jawab kode mudah ditemukan, sambil mengikuti sistem module dan kebiasaan Rust.
 
-Struktur ini terinspirasi Laravel, bukan salinan framework Laravel.
+## Arsitektur saat ini
 
-## Alur aplikasi
+Alur startup aplikasi:
 
-1. `main.rs` memulai startup.
-2. `foundation/bootstrap.rs` membaca environment dan membangun konfigurasi.
-3. `foundation/logging.rs` menginisialisasi logging.
-4. `AppState` dibuat dari konfigurasi dan dibagikan ke router.
-5. `http/server.rs` menjalankan server.
-6. `http/router.rs` merangkai route API, middleware tracing, dan state.
-7. `routes/api.rs` mencocokkan method dan path ke controller.
+1. `src/main.rs` menjalankan bootstrap konfigurasi.
+2. `src/bootstrap/app.rs` membaca `.env` dan membangun `Config`.
+3. `src/bootstrap/logging.rs` menginisialisasi logging.
+4. `AppState` dibuat dari konfigurasi aplikasi.
+5. `src/http/server.rs` menjalankan HTTP server.
+6. `src/http/router.rs` merangkai route API, middleware tracing, dan state.
+7. `src/routes/api.rs` mencocokkan method dan path ke controller.
 
-Route menentukan endpoint dan controller yang menangani request. Controller memproses request lalu menghasilkan response.
+Route menentukan endpoint dan controller tujuan. Controller menangani request dan menghasilkan response.
 
 ## Struktur source saat ini
 
@@ -29,10 +29,12 @@ src/
 │   │   └── mod.rs
 │   ├── mod.rs
 │   └── state.rs
+├── bootstrap/
+│   ├── app.rs
+│   ├── logging.rs
+│   └── mod.rs
 ├── config/
 ├── foundation/
-│   ├── bootstrap.rs
-│   ├── logging.rs
 │   ├── mod.rs
 │   └── paths.rs
 ├── http/
@@ -53,6 +55,10 @@ tests/
 └── unit/
     ├── app/
     │   └── app_state.rs
+    ├── bootstrap/
+    │   ├── app.rs
+    │   └── logging.rs
     ├── config/
     └── foundation/
+        └── project_paths.rs
 ```

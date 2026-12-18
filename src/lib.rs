@@ -6,6 +6,7 @@ macro_rules! include_project_tests {
 }
 
 pub mod app;
+pub mod bootstrap;
 pub mod config;
 pub mod foundation;
 pub mod http;
