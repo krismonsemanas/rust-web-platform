@@ -1,6 +1,9 @@
 use std::sync::Arc;
 
-use crate::config::app::{AppConfig, AppEnvironment};
+use crate::{
+    app::infrastructure::persistence::DatabasePool,
+    config::app::{AppConfig, AppEnvironment},
+};
 
 // ==========================================
 // APPLICATION STATE
@@ -17,15 +20,22 @@ struct AppStateInner {
     name: String,
     environment: AppEnvironment,
     debug: bool,
+    database: DatabasePool,
 }
 
 impl AppState {
-    pub fn new(name: impl Into<String>, environment: AppEnvironment, debug: bool) -> Self {
+    pub fn new(
+        name: impl Into<String>,
+        environment: AppEnvironment,
+        debug: bool,
+        database: DatabasePool,
+    ) -> Self {
         Self {
             inner: Arc::new(AppStateInner {
                 name: name.into(),
                 environment,
                 debug,
+                database,
             }),
         }
     }
@@ -42,12 +52,21 @@ impl AppState {
         self.inner.debug
     }
 
-    pub fn from_config(config: &AppConfig) -> Self {
-        Self::new(config.name.clone(), config.environment, config.debug)
+    pub fn from_config(config: &AppConfig, database: DatabasePool) -> Self {
+        Self::new(
+            config.name.clone(),
+            config.environment,
+            config.debug,
+            database,
+        )
     }
 
     pub fn version(&self) -> &'static str {
         env!("CARGO_PKG_VERSION")
+    }
+
+    pub fn database(&self) -> &DatabasePool {
+        &self.inner.database
     }
 }
 

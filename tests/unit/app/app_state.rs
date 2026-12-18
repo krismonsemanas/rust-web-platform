@@ -1,53 +1,72 @@
 use super::AppState;
-use crate::config::{Config, app::AppEnvironment};
+use crate::{
+    app::infrastructure::persistence::DatabasePool,
+    config::app::{AppConfig, AppEnvironment},
+};
+use sqlx::sqlite::SqlitePoolOptions;
 
-#[test]
-fn test_app_state_stores_application_metadata() {
-    let state = AppState::new(
-        "RustWebPlatform",
-        AppEnvironment::Development,
-        true,
-    );
+async fn test_database_pool() -> DatabasePool {
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
 
-    assert_eq!(state.name(), "RustWebPlatform");
-    assert_eq!(state.environment(), AppEnvironment::Development);
-    assert!(state.is_debug());
+    DatabasePool::Sqlite(pool)
 }
 
-#[test]
-fn test_app_state_clone_shares_metadata() {
+fn test_app_config() -> AppConfig {
+    AppConfig {
+        name: "RustWebPlatform Test".to_owned(),
+        host: "127.0.0.1".to_owned(),
+        port: 8000,
+        environment: AppEnvironment::Testing,
+        debug: false,
+        app_key: None,
+        timezone: "Asia/Jakarta".to_owned(),
+        locale: "id-ID".to_owned(),
+    }
+}
+
+#[tokio::test]
+async fn test_app_state_stores_application_metadata() {
     let state = AppState::new(
-        "RustWebPlatform",
-        AppEnvironment::Production,
+        "RustWebPlatform Test",
+        AppEnvironment::Testing,
+        true,
+        test_database_pool().await,
+    );
+
+    assert_eq!(state.name(), "RustWebPlatform Test");
+    assert_eq!(state.environment(), AppEnvironment::Testing);
+    assert!(state.is_debug());
+    assert!(matches!(state.database(), DatabasePool::Sqlite(_)));
+}
+
+#[tokio::test]
+async fn test_app_state_clone_shares_metadata() {
+    let state = AppState::new(
+        "RustWebPlatform Test",
+        AppEnvironment::Testing,
         false,
+        test_database_pool().await,
     );
 
     let cloned = state.clone();
 
-    assert_eq!(cloned.name(), state.name());
-    assert_eq!(cloned.environment(), state.environment());
-    assert_eq!(cloned.is_debug(), state.is_debug());
+    assert!(std::ptr::eq(state.name(), cloned.name()));
+    assert!(std::ptr::eq(state.database(), cloned.database()));
+    assert_eq!(cloned.environment(), AppEnvironment::Testing);
+    assert!(!cloned.is_debug());
 }
 
-#[test]
+#[tokio::test]
+async fn test_app_state_initializes_from_config() {
+    let config = test_app_config();
+    let state = AppState::from_config(&config, test_database_pool().await);
 
-fn test_app_state_initializes_from_config() {
-    let config = Config::from_lookup(|key| {
-        match key {
-            "APP_NAME" => Some("RustWebPlatform Test".to_owned()),
-            "APP_ENV" => Some("production".to_owned()),
-            "APP_DEBUG" => Some("false".to_owned()),
-            "DB_CONNECTION" => Some("sqlite".to_owned()),
-            "DB_DATABASE" => Some(":memory:".to_owned()),
-            "DB_MAX_CONNECTIONS" => Some("1".to_owned()),
-            _ => None,
-        }
-    })
-    .unwrap();
-
-    let state = AppState::from_config(&config.app);
-
-    assert_eq!(state.name(), "RustWebPlatform Test");
-    assert_eq!(state.environment(), AppEnvironment::Production);
-    assert!(!state.is_debug());
+    assert_eq!(state.name(), config.name);
+    assert_eq!(state.environment(), config.environment);
+    assert_eq!(state.is_debug(), config.debug);
+    assert!(matches!(state.database(), DatabasePool::Sqlite(_)));
 }

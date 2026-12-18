@@ -1,6 +1,7 @@
 use std::process::ExitCode;
 
 use rust_web_platform::app::AppState;
+use rust_web_platform::app::infrastructure::persistence::DatabasePool;
 use rust_web_platform::bootstrap::{bootstrap, initialize_logging};
 use rust_web_platform::http::serve_http;
 
@@ -31,7 +32,19 @@ async fn main() -> ExitCode {
         "Application initialized successfully"
     );
 
-    let state = AppState::from_config(&config.app);
+    let database = match DatabasePool::connect(&config.database, &config.paths).await {
+        Ok(database) => database,
+        Err(error) => {
+            tracing::error!(
+                %error,
+                driver = %config.database.driver(),
+                "Database connection failed"
+            );
+            return ExitCode::FAILURE;
+        }
+    };
+
+    let state = AppState::from_config(&config.app, database);
 
     match serve_http(&config.app, state).await {
         Ok(()) => ExitCode::SUCCESS,

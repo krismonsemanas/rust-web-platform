@@ -2,17 +2,32 @@ use axum::{
     body::{Body, to_bytes},
     http::{Request, StatusCode},
 };
-use rust_web_platform::{app::AppState, config::app::AppEnvironment, http::create_router};
-
-fn test_state() -> AppState {
-    AppState::new("RustWebPlatform Test", AppEnvironment::Testing, false)
-}
-
+use rust_web_platform::{
+    app::{AppState, infrastructure::persistence::DatabasePool},
+    config::app::AppEnvironment,
+    http::create_router,
+};
+use sqlx::sqlite::SqlitePoolOptions;
 use tower::ServiceExt;
+
+async fn test_state() -> AppState {
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
+
+    AppState::new(
+        "RustWebPlatform Test",
+        AppEnvironment::Testing,
+        false,
+        DatabasePool::Sqlite(pool),
+    )
+}
 
 #[tokio::test]
 async fn health_endpoint_returns_ok() {
-    let response = create_router(test_state())
+    let response = create_router(test_state().await)
         .oneshot(
             Request::builder()
                 .uri("/health")
@@ -27,7 +42,7 @@ async fn health_endpoint_returns_ok() {
 
 #[tokio::test]
 async fn unknown_endpoint_returns_not_found() {
-    let response = create_router(test_state())
+    let response = create_router(test_state().await)
         .oneshot(
             Request::builder()
                 .uri("/unknown")
@@ -42,7 +57,7 @@ async fn unknown_endpoint_returns_not_found() {
 
 #[tokio::test]
 async fn version_endpoint_returns_application_metadata() {
-    let response = create_router(test_state())
+    let response = create_router(test_state().await)
         .oneshot(
             Request::builder()
                 .uri("/version")
@@ -53,14 +68,12 @@ async fn version_endpoint_returns_application_metadata() {
         .unwrap();
 
     assert_eq!(response.status(), StatusCode::OK);
-
     assert_eq!(
         response.headers().get("content-type").unwrap(),
         "application/json"
     );
 
     let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
-
     let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
 
     assert_eq!(json["name"], "RustWebPlatform Test");
@@ -71,7 +84,7 @@ async fn version_endpoint_returns_application_metadata() {
 
 #[tokio::test]
 async fn response_includes_generated_request_id() {
-    let response = create_router(test_state())
+    let response = create_router(test_state().await)
         .oneshot(
             Request::builder()
                 .uri("/health")
@@ -93,7 +106,7 @@ async fn response_includes_generated_request_id() {
 
 #[tokio::test]
 async fn response_preserves_incoming_request_id() {
-    let response = create_router(test_state())
+    let response = create_router(test_state().await)
         .oneshot(
             Request::builder()
                 .uri("/health")
