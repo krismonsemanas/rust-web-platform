@@ -1,14 +1,10 @@
-use axum::{Router, routing::get};
+use axum::Router;
 use tower_http::trace::TraceLayer;
 
-use crate::app::AppState;
-
-use super::handlers::{health, root};
+use crate::{app::AppState, routes::api};
 
 pub fn create_router(state: AppState) -> Router {
-    Router::new()
-        .route("/", get(root::root))
-        .route("/health", get(health::health))
+    api::router()
         .layer(TraceLayer::new_for_http())
         .with_state(state)
 }

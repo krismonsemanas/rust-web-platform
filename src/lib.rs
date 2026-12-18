@@ -9,3 +9,4 @@ pub mod app;
 pub mod config;
 pub mod foundation;
 pub mod http;
+mod routes;
