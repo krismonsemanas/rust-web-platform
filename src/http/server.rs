@@ -12,5 +12,15 @@ pub async fn serve_http(config: &AppConfig) -> io::Result<()> {
 
     tracing::info!(%address,"HTTP server listening");
 
-    serve(listener, create_router()).await
+    serve(listener, create_router())
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+}
+
+async fn shutdown_signal() {
+    if let Err(error) = tokio::signal::ctrl_c().await {
+        tracing::error!(%error, "Failed to listen for Ctrl+C");
+    }
+
+    tracing::info!("Shutdown signal received");
 }
