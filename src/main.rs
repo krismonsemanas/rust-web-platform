@@ -1,8 +1,10 @@
 use std::process::ExitCode;
 
 use rust_web_platform::foundation::{bootstrap, initialize_logging};
+use rust_web_platform::http::serve_http;
 
-fn main() -> ExitCode {
+#[tokio::main]
+async fn main() -> ExitCode {
     let config = match bootstrap() {
         Ok(config) => config,
 
@@ -28,5 +30,11 @@ fn main() -> ExitCode {
         "Application initialized successfully"
     );
 
-    ExitCode::SUCCESS
+    match serve_http(&config.app).await {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            tracing::error!(%error, "HTTP Server Failed");
+            ExitCode::FAILURE
+        }
+    }
 }
