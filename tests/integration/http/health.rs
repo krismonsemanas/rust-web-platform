@@ -68,3 +68,49 @@ async fn version_endpoint_returns_application_metadata() {
     assert_eq!(json["version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(json["status"], "running");
 }
+
+#[tokio::test]
+async fn response_includes_generated_request_id() {
+    let response = create_router(test_state())
+        .oneshot(
+            Request::builder()
+                .uri("/health")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    let request_id = response
+        .headers()
+        .get("x-request-id")
+        .expect("response should include x-request-id")
+        .to_str()
+        .unwrap();
+
+    assert!(!request_id.is_empty());
+}
+
+#[tokio::test]
+async fn response_preserves_incoming_request_id() {
+    let response = create_router(test_state())
+        .oneshot(
+            Request::builder()
+                .uri("/health")
+                .header("x-request-id", "request-test-123")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(
+        response
+            .headers()
+            .get("x-request-id")
+            .unwrap()
+            .to_str()
+            .unwrap(),
+        "request-test-123"
+    );
+}
